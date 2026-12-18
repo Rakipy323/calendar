@@ -342,7 +342,7 @@ document.addEventListener('click',e=>{
   case'ev':{const o=S[k]?.get(id);if(o)openEv({...o,_k:k});break}
   case'day':st.cur=a.dataset.d;render();break;
   case'slot':{const r=a.getBoundingClientRect(),h=Math.min(H1-1,H0+Math.floor((e.clientY-r.top)/44));openEv(null,{date:a.dataset.d,start:pad(h)+':00',end:h+1>23?'23:55':pad(h+1)+':00'});break}
-  case'prev':case'next':{const d=pd(st.cur),s=act==='prev'?-1:1;st.cur=ymd(st.cal==='month'?new Date(d.getFullYear(),d.getMonth()+s,1):addD(d,7*s));render();break}
+  case'prev':case'next':{const d=pd(st.cur),s=act==='prev'?-1:1;st.cur=ymd(st.cal==='month'?new Date(d.getFullYear(),d.getMonth()+s,Math.min(d.getDate(),new Date(d.getFullYear(),d.getMonth()+s+1,0).getDate())):addD(d,7*s));render();break}
   case'gotoday':st.cur=today();render();break;
   case'toggle':{const o=S[k]?.get(id);if(o)save(k,{...o,done:!o.done,doneAt:o.done?0:Date.now()});break}
   case'edtd':{const o=S[k]?.get(id);if(o)openTd(o,k);break}
@@ -388,4 +388,4 @@ function seed(){
  toast('サンプルを追加しました（あとで個別に削除できます）');
 }
 
-window.__cal={save,del:(k,id)=>del(k,id,true),toast:m=>toast(m),team:()=>teamId,me:()=>me,goto:d=>{st.cur=d;render()}};route();boot();
+window.__cal={save,del:(k,id)=>del(k,id,true),toast:m=>toast(m),team:()=>teamId,me:()=>me,goto:d=>{st.cur=d;render()},cur:()=>st.cur};route();boot();
