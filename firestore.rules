@@ -10,6 +10,18 @@ service cloud.firestore {
       }
     }
 
+    // アイフォンのカレンダー照会用の写し：秘密の住所を知っている人だけが1件ずつ読める（一覧は不可）
+    // 書き換えと削除は持ち主だけ
+    match /feeds/{token} {
+      allow get: if true;
+      allow create: if request.auth != null
+        && request.resource.data.owner == request.auth.uid;
+      allow update: if request.auth != null
+        && resource.data.owner == request.auth.uid
+        && request.resource.data.owner == request.auth.uid;
+      allow delete: if request.auth != null && resource.data.owner == request.auth.uid;
+    }
+
     function signedIn() { return request.auth != null; }
     function isMember(teamId) {
       return signedIn() &&
