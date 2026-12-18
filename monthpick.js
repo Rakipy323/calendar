@@ -15,8 +15,8 @@ css.textContent =
   '.mp-g button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:500;position:relative}' +
   '.mp-g button:hover{border-color:var(--mute)}' +
   '.mp-g button.on{background:var(--acc);border-color:var(--acc);color:#fff}' +
-  '.mp-g button.now::after{content:"";position:absolute;left:50%;bottom:6px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--acc)}' +
-  '.mp-g button.on.now::after{background:#fff}';
+  '.mp-g button.this-m::after{content:"";position:absolute;left:50%;bottom:6px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--acc)}' +
+  '.mp-g button.on.this-m::after{background:#fff}';
 document.head.appendChild(css);
 
 const title = $('#c-title'), host = $('#v-calendar');
@@ -53,7 +53,7 @@ function draw() {
     const b = document.createElement('button');
     b.textContent = m + '月';
     if (year === cur[0] && m === cur[1]) b.classList.add('on');
-    if (year === now.getFullYear() && m === now.getMonth() + 1) b.classList.add('now');
+    if (year === now.getFullYear() && m === now.getMonth() + 1) b.classList.add('this-m');
     b.onclick = () => {
       const last = new Date(year, m, 0).getDate();
       C.goto(year + '-' + pad(m) + '-' + pad(Math.min(cur[2], last)));
