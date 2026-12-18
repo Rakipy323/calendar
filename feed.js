@@ -19,12 +19,11 @@ const seed = $('#t-seed');
 seed.parentNode.insertBefore(card, seed);
 const P = $('#feed-p'), B = $('#feed-b'), S = $('#feed-s');
 
-let key = '', unsub = null, token = '', lastJson = '', resetArmed = 0;
+let key = '', unsub = null, token = '', lastJson = '';
 const fb = () => C.fb();
 const userRef = () => fb().Fs.doc(fb().fs, 'users', C.me());
 const feedRef = t => fb().Fs.doc(fb().fs, 'feeds', t);
 const webcal = () => 'webcal://' + HOST + '/api/feed?t=' + token;
-const https = () => 'https://' + HOST + '/api/feed?t=' + token;
 
 function newToken() {
   const a = new Uint8Array(24);
@@ -77,18 +76,10 @@ function draw() {
     return;
   }
   P.textContent = '登録済みです。ここで予定を変えると、少し時間をおいてアイフォンのカレンダーにも反映されます（アイフォンの設定によっては数十分〜1時間ほどかかります）。アイフォンのカレンダー側では変更できません。';
-  btn('もう一度登録する', 'ghost', open);
-  btn('住所をコピー', 'ghost', copy);
-  const r = btn('住所を作り直す', 'ghost del', reset);
-  if (resetArmed > Date.now()) r.textContent = 'もう一度押すと作り直します';
+  btn('アイフォンのカレンダーに登録する', 'ghost', open);
 }
 
 function open() { location.href = webcal(); }
-
-async function copy() {
-  try { await navigator.clipboard.writeText(https()); C.toast('住所をコピーしました'); }
-  catch (e) { window.prompt('この住所をコピーしてください', https()); }
-}
 
 async function start() {
   if (C.mode() !== 'cloud') return;
@@ -99,20 +90,6 @@ async function start() {
   } catch (e) { console.warn(e); C.toast('登録の準備ができませんでした'); return; }
   token = t; lastJson = snapshot(); draw();
   open();
-}
-
-// 住所が他人に知られたときなどのために、古い住所を無効にして新しく作る
-async function reset() {
-  if (resetArmed < Date.now()) { resetArmed = Date.now() + 4000; draw(); setTimeout(draw, 4100); return; }
-  resetArmed = 0;
-  const old = token, t = newToken();
-  try {
-    await fb().Fs.setDoc(feedRef(t), { owner: C.me(), data: snapshot(), updated: Date.now() });
-    await fb().Fs.setDoc(userRef(), { feed: t }, { merge: true });
-    if (old) await fb().Fs.deleteDoc(feedRef(old)).catch(() => {});
-  } catch (e) { console.warn(e); C.toast('作り直せませんでした'); return; }
-  token = t; lastJson = snapshot(); draw();
-  C.toast('新しい住所にしました。アイフォンで古いカレンダーを削除して、もう一度登録してください');
 }
 
 // ログイン状態が変わったら、登録済みかどうかを読み直す
