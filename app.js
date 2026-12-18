@@ -13,6 +13,7 @@ const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const toMin=t=>{if(!t)return null;const[h,m]=t.split(':').map(Number);return h*60+(m||0)};
 const today=()=>ymd(new Date());
 const md=s=>{const d=pd(s);return `${d.getMonth()+1}/${d.getDate()}(${WD[d.getDay()]})`};
+const HOLC={};function hols(y){if(HOLC[y])return HOLC[y];const m=new Map,k=(mo,d)=>y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0'),nth=(mo,n)=>{const f=new Date(y,mo-1,1).getDay();return 1+((8-f)%7)+(n-1)*7},add=(mo,d,n)=>m.set(k(mo,d),n);add(1,1,'元日');add(1,nth(1,2),'成人の日');add(2,11,'建国記念の日');if(y>=2020)add(2,23,'天皇誕生日');add(3,Math.floor(20.8431+0.242194*(y-1980)-Math.floor((y-1980)/4)),'春分の日');add(4,29,'昭和の日');add(5,3,'憲法記念日');add(5,4,'みどりの日');add(5,5,'こどもの日');if(y===2020){add(7,23,'海の日');add(7,24,'スポーツの日');add(8,10,'山の日')}else if(y===2021){add(7,22,'海の日');add(7,23,'スポーツの日');add(8,8,'山の日')}else{add(7,nth(7,3),'海の日');add(8,11,'山の日');add(10,nth(10,2),'スポーツの日')}add(9,nth(9,3),'敬老の日');add(9,Math.floor(23.2488+0.242194*(y-1980)-Math.floor((y-1980)/4)),'秋分の日');add(11,3,'文化の日');add(11,23,'勤労感謝の日');const base=[...m.keys()].sort();for(const s of base){const d=pd(s);if(d.getDay()===0){let x=addD(d,1);while(m.has(ymd(x)))x=addD(x,1);m.set(ymd(x),'振替休日')}}for(const s of base){const n=ymd(addD(pd(s),2)),mid=ymd(addD(pd(s),1));if(m.has(n)&&!m.has(mid)&&pd(mid).getDay()!==0)m.set(mid,'国民の休日')}return HOLC[y]=m}const hol=s=>hols(+s.slice(0,4)).get(s)||'';
 const CK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const FB_VER='10.12.2';
 
@@ -201,7 +202,7 @@ function rCal(){
   const f=new Date(c.getFullYear(),c.getMonth(),1),s=addD(f,-f.getDay());
   let h=WD.map(w=>`<div class="wh">${w}</div>`).join('');
   for(let i=0;i<42;i++){const d=addD(s,i),k=ymd(d),list=evOn(k,evs);
-   h+=`<div class="day${d.getMonth()!==c.getMonth()?' out':''}${k===td?' is-today':''}${d.getDay()===6?' sat':''}${k===st.cur?' sel':''}" data-act="day" data-d="${k}" role="button" tabindex="0"><span class="dn">${d.getDate()}</span>${list.slice(0,3).map(chip).join('')}${list.length>3?`<span class="more">他${list.length-3}件</span>`:''}</div>`}
+   h+=`<div class="day${d.getMonth()!==c.getMonth()?' out':''}${k===td?' is-today':''}${d.getDay()===6&&!hol(k)?' sat':''}${d.getDay()===0||hol(k)?' sun':''}${k===st.cur?' sel':''}" data-act="day" data-d="${k}" role="button" tabindex="0"><span class="dn">${d.getDate()}</span>${list.slice(0,3).map(chip).join('')}${list.length>3?`<span class="more">他${list.length-3}件</span>`:''}</div>`}
   $('#c-body').innerHTML=`<div class="month">${h}</div>`;
  }else{
   const s=addD(c,-c.getDay()),days=[...Array(7)].map((_,i)=>addD(s,i)),e2=days[6];
@@ -209,7 +210,7 @@ function rCal(){
   const HH=44,now=new Date(),cm=now.getHours()*60+now.getMinutes();
   let hd='<div></div>',al='<div>終日</div>',cols='';
   for(const d of days){const k=ymd(d),list=evOn(k,evs);
-   hd+=`<div class="${k===td?'is-today':''}${d.getDay()===6?' sat':''}">${WD[d.getDay()]}<b>${d.getDate()}</b></div>`;
+   hd+=`<div class="${k===td?'is-today':''}${d.getDay()===6&&!hol(k)?' sat':''}${d.getDay()===0||hol(k)?' sun':''}">${WD[d.getDay()]}<b>${d.getDate()}</b></div>`;
    al+=`<div data-d="${k}">${list.filter(e=>!e.start).map(chip).join('')}</div>`;
    const it=list.filter(e=>e.start).map(e=>({ev:e,...span(e)}));const n=lanes(it);
    cols+=`<div class="col${k===td?' is-today':''}" data-act="slot" data-d="${k}" style="height:${(H1-H0)*HH}px">`+it.map(x=>{const a=Math.max(x.s,H0*60),b=Math.min(x.e,H1*60);if(b<=H0*60||a>=H1*60)return'';return `<button class="blk" data-act="ev" data-k="${x.ev._k}" data-id="${esc(x.ev.id)}" style="--cc:${cc(x.ev)};top:${(a-H0*60)/60*HH}px;height:${Math.max(22,(b-a)/60*HH-2)}px;left:calc(${x.lane/n*100}% + 2px);right:auto;width:calc(${100/n}% - 4px)"><small>${esc(x.ev.start)}</small><span>${x.ev._k==='sev'?av(x.ev.owner)+' ':''}${esc(x.ev.title)}</span></button>`}).join('')+(k===td&&cm>=H0*60&&cm<=H1*60?`<i class="now" style="top:${(cm-H0*60)/60*HH}px"></i>`:'')+'</div>'}
