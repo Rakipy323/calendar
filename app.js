@@ -129,12 +129,12 @@ function allEv(){
  if(st.ly.team)for(const e of S.sev.values())a.push({...e,_k:'sev'});
  return a;
 }
-const evOn=(d,list=allEv())=>list.filter(e=>e.date===d).sort((a,b)=>(a.start||'').localeCompare(b.start||''));
+const occurs=(e,d)=>{if(e.date===d)return true;if(!e.rep||d<e.date)return false;const n=diffD(e.date,d);if(e.rep==='d')return true;if(e.rep==='w')return n%7===0;if(e.rep==='2w')return n%14===0;if(e.rep==='m'){const a=pd(e.date),b=pd(d);return b.getDate()===Math.min(a.getDate(),new Date(b.getFullYear(),b.getMonth()+1,0).getDate())}return false};const evOn=(d,list=allEv())=>list.filter(e=>occurs(e,d)).sort((a,b)=>(a.start||'').localeCompare(b.start||''));
 const span=e=>{let s=toMin(e.start)??0,en=toMin(e.end);if(en==null||en<=s)en=s+60;return{s,e:en}};
 const tlabel=e=>e.start?(e.start+(e.end?'–'+e.end:'')):'終日';
 function lanes(items){items.sort((a,b)=>a.s-b.s||b.e-a.e);const ends=[];for(const it of items){let l=ends.findIndex(x=>x<=it.s);if(l<0){l=ends.length;ends.push(0)}ends[l]=it.e;it.lane=l}return Math.max(1,ends.length)}
 const cc=e=>(CATS[e.cat]||CATS.work)[1];
-const chip=e=>`<button class="chip" style="--cc:${cc(e)}" data-act="ev" data-k="${e._k}" data-id="${esc(e.id)}">${e._k==='sev'?av(e.owner):''}${e.start?`<time>${esc(e.start)}</time>`:''}<span>${esc(e.title)}</span></button>`;
+const chip=e=>`<button class="chip" style="--cc:${cc(e)}" data-act="ev" data-k="${e._k}" data-id="${esc(e.id)}">${e._k==='sev'?av(e.owner):''}${e.start?`<time>${esc(e.start)}</time>`:''}${e.rep?'<i class="rp">↻</i>':''}<span>${esc(e.title)}</span></button>`;
 function dueText(d){if(!d)return'';const n=diffD(today(),d);return n<0?`<span class="late">${-n}日超過</span>`:n===0?'<span class="late">今日まで</span>':n===1?'明日まで':md(d)+'まで'}
 function tdRow(o,k){
  const meta=[dueText(o.due),o.tag?`<span class="tag" style="--cc:var(--c-mtg)">${esc(o.tag)}</span>`:'',k==='std'&&o.asg?`${av(o.asg)}${esc(nm(o.asg))}`:''].filter(Boolean).join('');
@@ -187,7 +187,7 @@ function rToday(){
 }
 function radar(){
  const td=today(),out=[];
- for(const[k,m]of[['pev',S.pev],['sev',S.sev]])for(const e of m.values())if(e.cat==='due'){const l=diffD(td,e.date);if(l>=0&&l<=14)out.push({k,id:e.id,date:e.date,title:e.title,left:l,act:'ev'})}
+ for(const[k,m]of[['pev',S.pev],['sev',S.sev]])for(const e of m.values())if(e.cat==='due'){for(let l=0;l<=14;l++){const d=ymd(addD(pd(td),l));if(occurs(e,d)){out.push({k,id:e.id,date:d,title:e.title,left:l,act:'ev'});break}}}
  for(const[k,m]of[['ptd',S.ptd],['std',S.std]])for(const t of m.values())if(!t.done&&t.due&&(k==='ptd'||t.asg===me)){const l=diffD(td,t.due);if(l>=0&&l<=14)out.push({k,id:t.id,date:t.due,title:t.title,left:l,act:'edtd'})}
  return out.sort((a,b)=>a.left-b.left);
 }
@@ -259,7 +259,7 @@ function rTeam(){
  $('#m-cnt').textContent=ids.length+'人';
  $('#m-list').innerHTML=ids.map(id=>`<div class="mm">${av(id)}<div>${esc(nm(id))}${id===me?'（自分）':''}<small>予定 ${cnt(id)}件・担当ToDo ${open(id)}件</small></div></div>`).join('');
  const td=today(),end=ymd(addD(new Date(),14));
- const evs=[...S.sev.values()].filter(e=>e.date>=td&&e.date<=end).map(e=>({...e,_k:'sev'})).sort((a,b)=>(a.date+(a.start||'')).localeCompare(b.date+(b.start||'')));
+ const evs=[...Array(15)].flatMap((_,i)=>{const d=ymd(addD(new Date(),i));return [...S.sev.values()].filter(e=>occurs(e,d)).map(e=>({...e,date:d,_k:'sev'}))}).sort((a,b)=>(a.date+(a.start||'')).localeCompare(b.date+(b.start||'')));
  const byD={};for(const e of evs)(byD[e.date]||=[]).push(e);
  $('#m-ev').innerHTML=Object.keys(byD).length?Object.entries(byD).map(([d,l])=>`<div class="dg"><h3>${md(d)}${d===td?'・今日':''}</h3><ul class="evl">${l.map(e=>`<li><button class="evr" style="--cc:${cc(e)}" data-act="ev" data-k="sev" data-id="${esc(e.id)}"><time>${esc(tlabel(e))}</time><span><b>${esc(e.title)}</b><small>${esc(nm(e.owner))}</small></span>${av(e.owner)}</button></li>`).join('')}</ul></div>`).join(''):'<div class="empty">チームの予定はまだありません。予定を作るときに「チームの予定にする」をオンにしてください。</div>';
  const tl=[...S.std.values()].filter(t=>!t.done).sort(sortTd);
@@ -277,7 +277,7 @@ function openEv(e,preset={}){
  $('#f-start').value=e?.start||preset.start||'10:00';$('#f-end').value=e?.end||preset.end||'11:00';
  $('#f-all').checked=e?!e.start:!!preset.all;syncAll();
  ($$('#f-cats input').find(i=>i.value===(e?.cat||preset.cat||'work'))||{}).checked=true;
- teamToggle('#f-team',e?e._k==='sev':preset.team);if(e?._k==='sev')$('#f-team').checked=true;
+ $('#f-rep').value=e?.rep||preset.rep||'';teamToggle('#f-team',e?e._k==='sev':preset.team);if(e?._k==='sev')$('#f-team').checked=true;
  $('#f-memo').value=e?.memo||'';
  $('#f-del').classList.toggle('hide',!e);
  show('f-ev');setTimeout(()=>$('#f-title').focus(),30);
@@ -289,7 +289,7 @@ $('#f-ev').addEventListener('submit',ev=>{ev.preventDefault();
  const title=$('#f-title').value.trim();if(!title)return;
  const all=$('#f-all').checked,k=$('#f-team').checked?'sev':'pev';
  const base=editing?.o?{...editing.o}:{id:newId(),owner:me,created:Date.now()};delete base._k;
- const o={...base,title,date:$('#f-date').value||today(),start:all?'':$('#f-start').value,end:all?'':$('#f-end').value,cat:($$('#f-cats input').find(i=>i.checked)||{}).value||'work',memo:$('#f-memo').value.trim()};
+ const o={...base,title,date:$('#f-date').value||today(),start:all?'':$('#f-start').value,end:all?'':$('#f-end').value,cat:($$('#f-cats input').find(i=>i.checked)||{}).value||'work',memo:$('#f-memo').value.trim(),rep:$('#f-rep').value};
  if(!o.owner)o.owner=me;
  if(editing?.k&&editing.k!==k)del(editing.k,o.id,true);
  save(k,o);st.cur=o.date;hide();
@@ -388,4 +388,4 @@ function seed(){
  toast('サンプルを追加しました（あとで個別に削除できます）');
 }
 
-window.__cal={save,del:(k,id)=>del(k,id,true),toast:m=>toast(m),team:()=>teamId,me:()=>me,goto:d=>{st.cur=d;render()},cur:()=>st.cur};route();boot();
+window.__cal={save,del:(k,id)=>del(k,id,true),toast:m=>toast(m),team:()=>teamId,me:()=>me,goto:d=>{st.cur=d;render()},cur:()=>st.cur,fb:()=>fb,mode:()=>mode};route();boot();
