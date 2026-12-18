@@ -13,7 +13,7 @@ document.head.appendChild(css);
 
 const card = document.createElement('div');
 card.className = 'card feed';
-card.innerHTML = '<h2>アイフォンのカレンダーに表示 <small>照会（購読）</small></h2>' +
+card.innerHTML = '<h2>アイフォンのカレンダーに表示 <small>照会</small></h2>' +
   '<p id="feed-p"></p><div class="feed-b" id="feed-b"></div><div class="feed-s" id="feed-s"></div>';
 const seed = $('#t-seed');
 seed.parentNode.insertBefore(card, seed);
