@@ -32,13 +32,13 @@ export function parse(raw) {
   let s = ' ' + norm(raw).replace(/\s+/g, ' ') + ' ';
   if (!s.trim()) return null;
   const now = new Date(), base = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  let date = null, start = '', end = '', kind = 'ev', team = false, until = false, allday = false, pri = 0;
+  let date = null, start = '', end = '', kind = 'ev', team = false, until = false, allday = false, pri = 0, rep = '';
   const take = (re, fn) => { const m = s.match(re); if (!m) return false; s = s.replace(m[0], ' '); fn(m); return true; };
 
   take(/[#@]チーム/, () => team = true);
   take(/^\s*(todo|やること)\s*:?\s/i, () => kind = 'td');
   take(/!!|至急|急ぎ/, () => pri = 2) || take(/!/, () => pri = 1);
-  take(/終日/, () => allday = true);
+  take(/終日/, () => allday = true); take(/毎日/, () => rep = 'd') || take(/隔週/, () => rep = '2w') || take(/毎週/, () => rep = 'w') || take(/毎月/, () => rep = 'm');
 
   // 時間（範囲 → 単体の順）
   take(new RegExp(TP + '\\s?(?:-|~|から|–)\\s?' + TP + '(?:まで)?'), m => {
@@ -69,7 +69,7 @@ export function parse(raw) {
     .replace(/^(に|から|の|は|で)\s+/, '').replace(/\s+(に|から|まで|で|を)$/, '')
     .replace(/^[、,・]+|[、,・]+$/g, '').trim();
 
-  if (until || (!date && !start && !allday)) kind = 'td';
+  if (until || (!date && !start && !allday && !rep)) kind = 'td';
   let cat = 'work';
   for (const [k, re] of KW) if (re.test(raw)) { cat = k; break; }
 
@@ -77,7 +77,7 @@ export function parse(raw) {
   if (!date) date = base;
   if (allday) { start = ''; end = ''; }
   if (start && !end) { const [h, mi] = start.split(':').map(Number), t = Math.min(h * 60 + mi + 60, 23 * 60 + 55); end = pad(Math.floor(t / 60)) + ':' + pad(t % 60); }
-  return { kind, title: title || '予定', date: ymd(date), start, end, cat, team };
+  return { kind, title: title || '予定', date: ymd(date), start, end, cat, team, rep };
 }
 
 function previewText(p) {
@@ -90,7 +90,7 @@ function previewText(p) {
   } else {
     parts.push(['k', '予定']);
     parts.push(['', md(p.date) + ' ' + (p.start ? p.start + '–' + p.end : '終日')]);
-    parts.push(['c-' + p.cat, CAT[p.cat]]);
+    parts.push(['c-' + p.cat, CAT[p.cat]]); if (p.rep) parts.push(['', { d: '毎日', w: '毎週', '2w': '隔週', m: '毎月' }[p.rep] + 'くり返し']);
   }
   if (p.team) parts.push(['', C.team() ? 'チーム' : 'チーム（未参加なので自分に追加）']);
   parts.push(['t', p.title]);
@@ -104,7 +104,7 @@ function showPreview() {
   if (!v.trim()) {
     pv.classList.toggle('on', document.activeElement === inp);
     const h = document.createElement('span'); h.className = 'hint';
-    h.textContent = '例：明日15時 買い物 ／ 金曜までに 部屋の掃除 ／ 12/24 レポート締切 ／ 土曜19時 ごはん会 #チーム';
+    h.textContent = '例：明日15時 買い物 ／ 金曜までに 部屋の掃除 ／ 12/24 レポート締切 ／ 毎週月曜 19時 ジム ／ 土曜19時 ごはん会 #チーム';
     pv.appendChild(h); return;
   }
   pv.classList.add('on');
@@ -131,7 +131,7 @@ $('#qk').addEventListener('submit', e => {
     label = 'ToDoを追加：' + p.title + (p.due ? '（' + md(p.due) + 'まで）' : '');
   } else {
     k = team ? 'sev' : 'pev';
-    C.save(k, { id, title: p.title, date: p.date, start: p.start, end: p.end, cat: p.cat, memo: '', owner: me, created: Date.now() });
+    C.save(k, { id, title: p.title, date: p.date, start: p.start, end: p.end, cat: p.cat, memo: '', rep: p.rep || '', owner: me, created: Date.now() });
     C.goto(p.date);
     label = '予定を追加：' + md(p.date) + ' ' + (p.start || '終日') + ' ' + p.title;
   }
