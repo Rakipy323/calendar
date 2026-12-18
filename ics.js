@@ -63,7 +63,7 @@ $('#f-ics').addEventListener('click', () => {
   const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   if (ios) {
     // iPhoneでは、カレンダーの「追加」画面を開く
-    const url = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(text);
+    const b = new TextEncoder().encode(text); let s = ''; for (const c of b) s += String.fromCharCode(c); const url = 'https://calendar-wine-xi.vercel.app/api/ics?d=' + btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     if (!window.open(url, '_blank')) location.href = url;
     return;
   }
