@@ -201,7 +201,7 @@ function rCal(){
   const f=new Date(c.getFullYear(),c.getMonth(),1),s=addD(f,-f.getDay());
   let h=WD.map(w=>`<div class="wh">${w}</div>`).join('');
   for(let i=0;i<42;i++){const d=addD(s,i),k=ymd(d),list=evOn(k,evs);
-   h+=`<div class="day${d.getMonth()!==c.getMonth()?' out':''}${k===td?' is-today':''}${k===st.cur?' sel':''}" data-act="day" data-d="${k}" role="button" tabindex="0"><span class="dn">${d.getDate()}</span>${list.slice(0,3).map(chip).join('')}${list.length>3?`<span class="more">他${list.length-3}件</span>`:''}</div>`}
+   h+=`<div class="day${d.getMonth()!==c.getMonth()?' out':''}${k===td?' is-today':''}${d.getDay()===6?' sat':''}${k===st.cur?' sel':''}" data-act="day" data-d="${k}" role="button" tabindex="0"><span class="dn">${d.getDate()}</span>${list.slice(0,3).map(chip).join('')}${list.length>3?`<span class="more">他${list.length-3}件</span>`:''}</div>`}
   $('#c-body').innerHTML=`<div class="month">${h}</div>`;
  }else{
   const s=addD(c,-c.getDay()),days=[...Array(7)].map((_,i)=>addD(s,i)),e2=days[6];
@@ -209,7 +209,7 @@ function rCal(){
   const HH=44,now=new Date(),cm=now.getHours()*60+now.getMinutes();
   let hd='<div></div>',al='<div>終日</div>',cols='';
   for(const d of days){const k=ymd(d),list=evOn(k,evs);
-   hd+=`<div class="${k===td?'is-today':''}">${WD[d.getDay()]}<b>${d.getDate()}</b></div>`;
+   hd+=`<div class="${k===td?'is-today':''}${d.getDay()===6?' sat':''}">${WD[d.getDay()]}<b>${d.getDate()}</b></div>`;
    al+=`<div>${list.filter(e=>!e.start).map(chip).join('')}</div>`;
    const it=list.filter(e=>e.start).map(e=>({ev:e,...span(e)}));const n=lanes(it);
    cols+=`<div class="col${k===td?' is-today':''}" data-act="slot" data-d="${k}" style="height:${(H1-H0)*HH}px">`+it.map(x=>{const a=Math.max(x.s,H0*60),b=Math.min(x.e,H1*60);if(b<=H0*60||a>=H1*60)return'';return `<button class="blk" data-act="ev" data-k="${x.ev._k}" data-id="${esc(x.ev.id)}" style="--cc:${cc(x.ev)};top:${(a-H0*60)/60*HH}px;height:${Math.max(22,(b-a)/60*HH-2)}px;left:calc(${x.lane/n*100}% + 2px);right:auto;width:calc(${100/n}% - 4px)"><small>${esc(x.ev.start)}</small><span>${x.ev._k==='sev'?av(x.ev.owner)+' ':''}${esc(x.ev.title)}</span></button>`}).join('')+(k===td&&cm>=H0*60&&cm<=H1*60?`<i class="now" style="top:${(cm-H0*60)/60*HH}px"></i>`:'')+'</div>'}
