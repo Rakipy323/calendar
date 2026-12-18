@@ -8,10 +8,10 @@ const WD = '日月火水木金土';
 const md = s => { const p = s.split('-').map(Number), d = new Date(p[0], p[1] - 1, p[2]); return (d.getMonth() + 1) + '/' + d.getDate() + '(' + WD[d.getDay()] + ')'; };
 const CAT = { work: '作業', mtg: '打合せ', due: '締切', out: '外出', life: '私用' };
 const KW = [
-  ['due', /締切|〆切|しめきり|納品|提出|上がり/],
+  ['due', /締切|〆切|しめきり|納品|提出|上がり|支払い|振込|期限|レポート|課題/],
   ['mtg', /打ち?合わ?せ|ミーティング|MTG|会議|作打|ラッシュ|試写|面談|面接|アフレコ|ダビング|顔合わせ/i],
-  ['out', /外出|移動|巡回|回収|出張|訪問|ロケ|撮影/],
-  ['life', /飲み|ジム|病院|歯医者|美容院|ご飯|ランチ|ディナー|誕生日|映画|ライブ|旅行|帰省|デート|遊び|私用/]
+  ['out', /外出|移動|巡回|回収|出張|訪問|ロケ|撮影|お出かけ|旅行/],
+  ['life', /飲み|ジム|病院|歯医者|美容院|美容室|ご飯|ごはん|ランチ|ディナー|カフェ|誕生日|映画|ライブ|帰省|デート|遊び|買い物|掃除|洗濯|料理|散歩|読書|ゲーム|私用/]
 ];
 const ZEN = { '＃': '#', '＠': '@', '！': '!', '：': ':', '／': '/', '－': '-', '～': '~', '〜': '~' };
 const norm = s => s.replace(/[０-９＃＠！：／－～〜]/g, c => ZEN[c] || String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
@@ -104,7 +104,7 @@ function showPreview() {
   if (!v.trim()) {
     pv.classList.toggle('on', document.activeElement === inp);
     const h = document.createElement('span'); h.className = 'hint';
-    h.textContent = '例：明日15時 ラッシュチェック ／ 金曜までに リテイク表を送る ／ 12/24 6話 絵コンテ締切 #チーム';
+    h.textContent = '例：明日15時 買い物 ／ 金曜までに 部屋の掃除 ／ 12/24 レポート締切 ／ 土曜19時 ごはん会 #チーム';
     pv.appendChild(h); return;
   }
   pv.classList.add('on');
