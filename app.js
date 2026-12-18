@@ -389,4 +389,4 @@ function seed(){
  toast('サンプルを追加しました（あとで個別に削除できます）');
 }
 
-window.__cal={save,del:(k,id)=>del(k,id,true),toast:m=>toast(m),team:()=>teamId,me:()=>me,goto:d=>{st.cur=d;render()},cur:()=>st.cur,fb:()=>fb,mode:()=>mode,editing:()=>editing,data:()=>({pev:[...S.pev.values()],sev:[...S.sev.values()]}),nm:id=>nm(id)};route();boot();
+window.__cal={save,del:(k,id)=>del(k,id,true),toast:m=>toast(m),team:()=>teamId,me:()=>me,goto:d=>{st.cur=d;render()},cur:()=>st.cur,fb:()=>fb,mode:()=>mode,editing:()=>editing,data:()=>({pev:[...S.pev.values()],sev:[...S.sev.values()]}),nm:id=>nm(id),newEv:p=>openEv(null,p)};route();boot();
