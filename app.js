@@ -1,4 +1,4 @@
-// 進行表 — app logic (Firebase Auth + Firestore, with a local demo mode)
+// カレンダー — app logic (Firebase Auth + Firestore, with a local demo mode)
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
