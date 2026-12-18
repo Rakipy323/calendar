@@ -66,7 +66,7 @@ main{padding:32px clamp(16px,3.5vw,48px) 80px;max-width:1240px;width:100%}
  <button id="logout" class="btn ghost hide" data-act="logout" style="margin:0 8px;font-size:13px;min-height:36px">ログアウト</button>
 </nav>
 <main>
-<div id="banner" class="banner hide"></div>
+<div id="banner" class="banner hide"></div><style>.qk{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:6px 6px 6px 14px;margin-bottom:8px}.qk:focus-within{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 25%,transparent)}.qk-i{color:var(--acc);font-weight:700;font-size:18px}.qk input{flex:1;border:0;background:none;outline:0;min-height:42px;font-size:16px}.qk-pv{display:none;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;margin:0 4px 20px;min-height:24px}.qk-pv.on{display:flex}.qk-pv .hint{color:var(--mute)}.qk-pv .pc{padding:2px 10px;border-radius:20px;background:color-mix(in srgb,var(--ink) 7%,transparent)}.qk-pv .k{background:var(--ink);color:var(--bg);font-weight:600}.qk-pv .t{font-weight:600;background:none;padding-left:2px}.qk-pv .hot{color:var(--acc)}.qk-pv .c-due{background:color-mix(in srgb,var(--acc) 20%,transparent)}.qk-pv .c-mtg{background:color-mix(in srgb,var(--c-mtg) 20%,transparent)}.qk-pv .c-out{background:color-mix(in srgb,var(--c-out) 25%,transparent)}.qk-pv .c-life{background:color-mix(in srgb,var(--c-life) 20%,transparent)}.qk-pv:not(.on){display:block;height:0;min-height:0;margin:0 0 16px;overflow:hidden}#toast{width:max-content;max-width:calc(100vw - 32px)}#toast button{white-space:nowrap;flex:none}</style><form id="qk" class="qk"><span class="qk-i">＋</span><input id="qk-in" placeholder="ひとこと入力：明日15時 ラッシュチェック" autocomplete="off" enterkeyhint="done" aria-label="ひとこと入力"><button class="btn pri">追加</button></form><div id="qk-pv" class="qk-pv"></div>
 
 <style>
 .readout{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:26px}
@@ -322,6 +322,6 @@ main{padding:32px clamp(16px,3.5vw,48px) 80px;max-width:1240px;width:100%}
 </div></div>
 <div id="toast" class="hide"></div>
 
-<script type="module" src="app.js"></script>
+<script type="module" src="app.js"></script><script type="module" src="quick.js"></script>
 </body>
 </html>
