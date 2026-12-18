@@ -1,0 +1,45 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 自分の予定・ToDo：本人だけが読み書きできる
+    match /users/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+      match /{rest=**} {
+        allow read, write: if request.auth != null && request.auth.uid == uid;
+      }
+    }
+
+    function signedIn() { return request.auth != null; }
+    function isMember(teamId) {
+      return signedIn() &&
+        request.auth.uid in get(/databases/$(database)/documents/teams/$(teamId)).data.members;
+    }
+
+    // チーム：メンバーだけが読み書きできる
+    match /teams/{teamId} {
+      allow read: if signedIn() && request.auth.uid in resource.data.members;
+
+      // 作成：自分ひとりだけがメンバーのチームを作れる
+      allow create: if signedIn()
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.members == [request.auth.uid];
+
+      // 更新：メンバーは自由に。まだメンバーでない人は「自分を追加する」ことだけできる（招待コードで参加）
+      allow update: if signedIn() && (
+        request.auth.uid in resource.data.members ||
+        (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'memberNames'])
+          && request.resource.data.members.hasAll(resource.data.members)
+          && request.resource.data.members.removeAll(resource.data.members).hasOnly([request.auth.uid])
+        )
+      );
+
+      allow delete: if signedIn() && request.auth.uid == resource.data.owner;
+
+      match /{rest=**} {
+        allow read, write: if isMember(teamId);
+      }
+    }
+  }
+}
