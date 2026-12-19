@@ -4,7 +4,7 @@ const $ = s => document.querySelector(s);
 const HOST = 'calendar-wine-xi.vercel.app';
 
 const css = document.createElement('style');
-css.textContent = '.sh-b{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}';
+css.textContent = '.sh-b{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}#c-day h2{display:flex;align-items:center;gap:8px;flex-wrap:wrap}#c-day h2 .sh-b{margin-left:auto}@media(max-width:600px){#c-day h2 .sh-b{flex:1 1 100%;flex-wrap:nowrap}}';
 document.head.appendChild(css);
 
 // 「今日のタイムライン」の「＋ 予定を追加」の横にボタンを置く
@@ -13,7 +13,7 @@ const wrap = document.createElement('div');
 wrap.className = 'sh-b';
 add.parentNode.insertBefore(wrap, add);
 const btnEl = document.createElement('button');
-btnEl.type = 'button'; btnEl.className = 'btn ghost hide'; btnEl.id = 'feed-btn';
+btnEl.type = 'button'; btnEl.className = 'btn ghost hide feed-btn'; btnEl.id = 'feed-btn';
 btnEl.textContent = 'カレンダーに追加';
 btnEl.title = 'ここの予定を、アイフォンのカレンダーにも自動で並べます（照会）';
 wrap.append(btnEl, add);
@@ -56,9 +56,24 @@ function push(force) {
 }
 
 function draw() {
-  btnEl.classList.toggle('hide', C.mode() !== 'cloud');
+  document.querySelectorAll('.feed-btn').forEach(b => b.classList.toggle('hide', C.mode() !== 'cloud'));
 }
-btnEl.addEventListener('click', () => { if (C.mode() !== 'cloud') return; if (token) open(); else start(); });
+document.addEventListener('click', e => {
+  if (!e.target.closest('.feed-btn') || C.mode() !== 'cloud') return;
+  if (token) open(); else start();
+});
+
+// カレンダーのタブ：その日の一覧の「＋ この日に追加」の横にも置く
+function calBtn() {
+  const h = $('#c-day h2'); if (!h || h.querySelector('.feed-btn')) return;
+  const nb = h.querySelector('[data-act=newev]'); if (!nb) return;
+  const w = document.createElement('span'); w.className = 'sh-b';
+  const b = btnEl.cloneNode(true); b.removeAttribute('id');
+  nb.parentNode.insertBefore(w, nb); w.append(b, nb);
+  draw();
+}
+new MutationObserver(calBtn).observe($('#c-day'), { childList: true });
+calBtn();
 
 function open() { location.href = webcal(); }
 
