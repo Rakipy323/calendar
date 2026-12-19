@@ -4,20 +4,19 @@ const $ = s => document.querySelector(s);
 const HOST = 'calendar-wine-xi.vercel.app';
 
 const css = document.createElement('style');
-css.textContent =
-  '.feed{margin-top:18px}' +
-  '.feed p{margin:0 0 12px;color:var(--mute);font-size:13.5px;line-height:1.7}' +
-  '.feed-b{display:flex;flex-wrap:wrap;gap:8px;align-items:center}' +
-  '.feed-s{font-size:12.5px;color:var(--mute);margin-top:10px}';
+css.textContent = '.sh-b{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}';
 document.head.appendChild(css);
 
-const card = document.createElement('div');
-card.className = 'card feed';
-card.innerHTML = '<h2>アイフォンのカレンダーに表示 <small>照会</small></h2>' +
-  '<p id="feed-p"></p><div class="feed-b" id="feed-b"></div><div class="feed-s" id="feed-s"></div>';
-const seed = $('#t-seed');
-seed.parentNode.insertBefore(card, seed);
-const P = $('#feed-p'), B = $('#feed-b'), S = $('#feed-s');
+// 「今日のタイムライン」の「＋ 予定を追加」の横にボタンを置く
+const add = $('#v-today .scale-head [data-act=newev]');
+const wrap = document.createElement('div');
+wrap.className = 'sh-b';
+add.parentNode.insertBefore(wrap, add);
+const btnEl = document.createElement('button');
+btnEl.type = 'button'; btnEl.className = 'btn ghost hide'; btnEl.id = 'feed-btn';
+btnEl.textContent = 'カレンダーに追加';
+btnEl.title = 'ここの予定を、アイフォンのカレンダーにも自動で並べます（照会）';
+wrap.append(btnEl, add);
 
 let key = '', unsub = null, token = '', lastJson = '';
 const fb = () => C.fb();
@@ -53,31 +52,13 @@ function push(force) {
   if (!force && json === lastJson) return;
   lastJson = json;
   return fb().Fs.setDoc(feedRef(token), { owner: C.me(), data: json, updated: Date.now() })
-    .catch(e => { console.warn(e); lastJson = ''; S.textContent = 'アイフォン用の写しを更新できませんでした'; });
-}
-
-function btn(label, cls, fn) {
-  const b = document.createElement('button');
-  b.type = 'button'; b.className = 'btn' + (cls ? ' ' + cls : ''); b.textContent = label;
-  b.addEventListener('click', fn);
-  B.appendChild(b);
-  return b;
+    .catch(e => { console.warn(e); lastJson = ''; });
 }
 
 function draw() {
-  B.innerHTML = ''; S.textContent = '';
-  if (C.mode() !== 'cloud') {
-    P.textContent = 'ログインすると、ここの予定をアイフォンのカレンダーにも並べられます（お試しモードでは使えません）。';
-    return;
-  }
-  if (!token) {
-    P.textContent = '一度登録すると、ここの予定がアイフォンのカレンダーにも自動で並ぶようになります。ロック画面やホーム画面に「カレンダー」の表示を置けば、アプリを開かなくても次の予定が見られます。';
-    btn('アイフォンのカレンダーに登録する', '', start);
-    return;
-  }
-  P.textContent = '登録済みです。ここで予定を変えると、少し時間をおいてアイフォンのカレンダーにも反映されます（アイフォンの設定によっては数十分〜1時間ほどかかります）。アイフォンのカレンダー側では変更できません。';
-  btn('アイフォンのカレンダーに登録する', 'ghost', open);
+  btnEl.classList.toggle('hide', C.mode() !== 'cloud');
 }
+btnEl.addEventListener('click', () => { if (C.mode() !== 'cloud') return; if (token) open(); else start(); });
 
 function open() { location.href = webcal(); }
 
