@@ -143,6 +143,6 @@ $('#qk').addEventListener('submit', e => {
   t.appendChild(b);
 });
 
-function syncView() { const v = location.hash.slice(1), show = !(v === 'todo' || v === 'team' || v.startsWith('join=')); $('#qk').style.display = show ? '' : 'none'; pv.style.display = show ? '' : 'none'; } syncView(); addEventListener('hashchange', syncView); document.addEventListener('keydown', e => {
+function syncView() { const v = location.hash.slice(1), show = !(v === 'todo' || v === 'team' || v === 'settings' || v.startsWith('join=')); $('#qk').style.display = show ? '' : 'none'; pv.style.display = show ? '' : 'none'; } syncView(); addEventListener('hashchange', syncView); document.addEventListener('keydown', e => {
   if (e.key === '/' && $('#qk').style.display !== 'none' && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && $('#ov').classList.contains('hide') && $('#login').classList.contains('hide')) { e.preventDefault(); inp.focus(); }
 });
