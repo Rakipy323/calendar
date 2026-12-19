@@ -101,22 +101,22 @@ async function createTeam(name){
  const F=fb.Fs,tid=Math.random().toString(36).slice(2,8)+Math.random().toString(36).slice(2,8);
  try{
   await F.setDoc(F.doc(fb.fs,'teams',tid),{name:name||'チーム',owner:me,members:[me],memberNames:{[me]:myName||'メンバー'},created:Date.now()});
-  await F.setDoc(F.doc(fb.fs,'users',me),{teamId:tid},{merge:true});
-  toast('チームを作成しました');
+  await F.setDoc(F.doc(fb.fs,'users',me),{teamId:tid,teams:F.arrayUnion(tid)},{merge:true});
+  $('#m-cname').value='';toast('チームを作成しました');
  }catch(e){console.warn(e);toast('チームを作成できませんでした')}
 }
 async function joinTeam(code){
  const F=fb.Fs;code=code.trim().replace(/^.*join=/,'');if(!code)return;
  try{
   await F.updateDoc(F.doc(fb.fs,'teams',code),{members:F.arrayUnion(me),['memberNames.'+me]:myName||'メンバー'});
-  await F.setDoc(F.doc(fb.fs,'users',me),{teamId:code},{merge:true});
-  pendingJoin='';toast('チームに参加しました');
+  await F.setDoc(F.doc(fb.fs,'users',me),{teamId:code,teams:F.arrayUnion(code)},{merge:true});
+  pendingJoin='';$('#m-code').value='';toast('チームに参加しました');
  }catch(e){console.warn(e);toast('参加できませんでした。招待コードを確認してください')}
 }
 async function leaveTeam(){
  const F=fb.Fs,tid=teamId;
  try{
-  await F.setDoc(F.doc(fb.fs,'users',me),{teamId:''},{merge:true});
+  await F.setDoc(F.doc(fb.fs,'users',me),{teamId:'',teams:F.arrayRemove(tid)},{merge:true});
   await F.updateDoc(F.doc(fb.fs,'teams',tid),{members:F.arrayRemove(me)});
  }catch(e){console.warn(e)}
 }
@@ -258,7 +258,7 @@ function rTodo(){
 
 function rTeam(){
  const hasTeam=mode==='cloud'&&!!teamId;
- $('#m-setup').classList.toggle('hide',hasTeam);
+ $('#m-setup').classList.remove('hide');$('#m-setup h2').textContent=hasTeam?'別のチームを作る・参加する':'チームで一緒に管理する';$('#m-setup > p').classList.toggle('hide',hasTeam);
  $('#m-main').classList.toggle('hide',!hasTeam);
  $('#m-newev').classList.toggle('hide',!hasTeam);
  $('#m-name').textContent=hasTeam&&team?.name?team.name:'チーム';
