@@ -51,8 +51,10 @@ function build(list, stamp) {
     L.push('BEGIN:VEVENT', 'UID:' + String(e.id || Math.random().toString(36).slice(2)).replace(/[^\w-]/g, '') + '@rakipy323.github.io',
       'DTSTAMP:' + stamp, 'SUMMARY:' + esc((e.title || '予定') + (e.who ? '（' + e.who + '）' : '')));
     if (timed) {
-      const end = okTime(e.end) && e.end > e.start ? e.end : plus1h(e.start);
-      L.push('DTSTART;TZID=Asia/Tokyo:' + d8(e.date) + 'T' + st, 'DTEND;TZID=Asia/Tokyo:' + d8(e.date) + 'T' + end.replace(':', '') + '00');
+      // 終わりが始まりより前なら、0時をまたいで次の日に終わる予定
+      const over = okTime(e.end) && e.end < e.start;
+      const end = okTime(e.end) && e.end !== e.start ? e.end : plus1h(e.start);
+      L.push('DTSTART;TZID=Asia/Tokyo:' + d8(e.date) + 'T' + st, 'DTEND;TZID=Asia/Tokyo:' + (over ? nextDay(e.date) : d8(e.date)) + 'T' + end.replace(':', '') + '00');
     } else {
       L.push('DTSTART;VALUE=DATE:' + d8(e.date), 'DTEND;VALUE=DATE:' + nextDay(e.date));
     }
