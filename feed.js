@@ -36,7 +36,7 @@ function newToken() {
 function snapshot() {
   const d = C.data();
   const pick = (e, who) => {
-    const o = { id: e.id, title: e.title || '', date: e.date || '', start: e.start || '', end: e.end || '', memo: e.memo || '', rep: e.rep || '', ex: e.ex || [], until: e.until || '' };
+    const o = { id: e.id, title: e.title || '', date: e.date || '', start: e.start || '', end: e.end || '', memo: e.memo || '', rep: e.rep || '', ex: e.ex || [], until: e.until || '', edate: e.edate || '' };
     if (who) o.who = who;
     return o;
   };
