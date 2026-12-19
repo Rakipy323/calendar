@@ -103,6 +103,8 @@ function extend(k, o, od) {
 }
 
 function tomorrowEv(k, o, od) {
+  // 何日かにまたがる予定は、まるごと1日うしろへずらす
+  if (o.edate && o.edate > o.date && !o.rep) { const nd = addDay(o.date, 1); change(k, o, od, { date: nd, edate: addDay(o.edate, 1) }, md(nd) + '〜' + md(addDay(o.edate, 1)) + 'へ送りました'); return; }
   const nd = addDay(od, 1);
   change(k, o, od, { date: nd }, md(nd) + 'へ送りました');
 }
@@ -137,6 +139,7 @@ document.addEventListener('click', e => {
   e.stopPropagation(); e.preventDefault();
   const { k, o } = paste, d = cell.dataset.d;
   const copy = { ...o, id: newId(), date: d, rep: '', ex: [], until: '', owner: C.me(), created: Date.now() };
+  if (o.edate && o.edate > o.date && !o.rep) copy.edate = addDay(d, Math.round((pd(o.edate) - pd(o.date)) / 864e5)); else copy.edate = '';
   C.save(k, copy);
   C.toastU(md(d) + 'に貼りました', () => C.del(k, copy.id));
 }, true);
