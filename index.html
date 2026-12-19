@@ -171,9 +171,11 @@ main{padding:32px clamp(16px,3.5vw,48px) 80px;max-width:1240px;width:100%}
   <h1 id="c-title"></h1>
   <button class="btn ghost" data-act="gotoday">今日</button>
   <span class="sp"></span>
+  <div class="crow">
   <div class="lay"><label><input type="checkbox" id="ly-me" checked>自分</label><label><input type="checkbox" id="ly-team" checked>チーム</label></div>
   <div class="seg" id="c-mode"><button data-m="month">月</button><button data-m="week">週</button></div>
   <button class="btn pri" data-act="newev">＋ 予定</button>
+  </div>
  </div>
  <div id="c-body"></div>
  <div class="card dayp" id="c-day"></div>
@@ -312,7 +314,7 @@ main{padding:32px clamp(16px,3.5vw,48px) 80px;max-width:1240px;width:100%}
 .lg .dial b{position:absolute;left:62%;top:-14px;width:2px;height:24px;background:var(--acc)}
 .lg .btns{display:grid;gap:10px}
 .lg .btn{min-height:50px;font-size:16px}
-.day.sat:not(.is-today) .dn,.wk-h .sat:not(.is-today) b{color:#3a6df0}.day.sun:not(.is-today) .dn,.wk-h .sun,.wk-h .sun:not(.is-today) b{color:#d84a3a}@media(max-width:600px){.ctool{gap:8px}.ctool h1{min-width:0;font-size:24px}.ctool [data-act=gotoday]{margin-left:auto}.ctool .sp{flex-basis:100%;height:0}.ctool .btn{min-height:42px}.ctool .ib{width:40px}.ctool .lay{gap:5px}.ctool .lay label{padding:0 9px;gap:5px;min-height:42px;font-size:13px}.ctool .seg button{padding:0 11px}.ctool [data-act=newev]{padding:0 12px;margin-left:auto}}</style>
+.day.sat:not(.is-today) .dn,.wk-h .sat:not(.is-today) b{color:#3a6df0}.day.sun:not(.is-today) .dn,.wk-h .sun,.wk-h .sun:not(.is-today) b{color:#d84a3a}.crow{display:contents}@media(max-width:600px){.ctool{gap:8px}.ctool h1{min-width:0;font-size:24px}.ctool [data-act=gotoday]{margin-left:auto}.ctool .sp{display:none}.ctool .btn{min-height:42px}.ctool .ib{width:40px}.crow{display:flex;flex:1 1 100%;min-width:0;gap:6px;flex-wrap:nowrap;align-items:center}.crow .lay{flex:1 1 auto;min-width:0;gap:5px}.crow .lay label{flex:1 1 0;min-width:0;justify-content:center;padding:0 6px;gap:5px;min-height:42px;font-size:13px;white-space:nowrap}.crow .seg{flex:none}.crow .seg button{padding:0 10px}.crow [data-act=newev]{flex:none;padding:0 11px}}</style>
 <div class="login hide" id="login"><div class="lg">
  <div class="brand"><i></i>カレンダー</div>
  <div class="dial"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><b></b></div>
