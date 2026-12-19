@@ -290,6 +290,7 @@ main{padding:32px clamp(16px,3.5vw,48px) 80px;max-width:1240px;width:100%}
   <div class="fl">
    <div id="f-scope" class="scope hide"><div class="sl">繰り返しの予定：変更・削除する範囲</div><label><input type="radio" name="f-scope" value="one" id="f-scope-one" checked>この予定のみ</label><label><input type="radio" name="f-scope" value="future">この予定以降すべて</label></div><label>タイトル<input id="f-title" required placeholder="例：歯医者" autocomplete="off"></label>
    <div class="row3"><label>日付<input type="date" id="f-date" required></label><label>開始<input type="time" id="f-start" step="300"></label><label>終了<input type="time" id="f-end" step="300"></label></div>
+   <label>最終日（何日かにまたがる予定のとき。旅行・試験期間など）<input type="date" id="f-edate"></label>
    <label class="sw"><input type="checkbox" id="f-all">終日</label><label>繰り返し<select id="f-rep"><option value="">しない</option><option value="d">毎日</option><option value="w">毎週</option><option value="2w">隔週（2週間ごと）</option><option value="m">毎月</option></select></label>
    <div><div style="font-size:12.5px;color:var(--mute);font-weight:500;margin-bottom:6px">種類</div><div class="cats" id="f-cats"></div></div>
    <label class="sw"><input type="checkbox" id="f-team">チームの予定にする（共有メンバー全員に表示）</label>
@@ -330,6 +331,6 @@ main{padding:32px clamp(16px,3.5vw,48px) 80px;max-width:1240px;width:100%}
 </div></div>
 <div id="toast" class="hide"></div>
 
-<script type="module" src="app.js?v=12"></script><script type="module" src="quick.js?v=4"></script><script type="module" src="monthpick.js?v=3"></script><script type="module" src="memo.js?v=1"></script><script type="module" src="feed.js?v=5"></script><script type="module" src="tray.js?v=2"></script><script type="module" src="act.js?v=1"></script><script type="module" src="habit.js?v=1"></script><script type="module" src="diary.js?v=2"></script><script type="module" src="conflict.js?v=1"></script><script type="module" src="weather.js?v=1"></script><script type="module" src="theme.js?v=2"></script><script type="module" src="hist.js?v=1"></script>
+<script type="module" src="app.js?v=13"></script><script type="module" src="quick.js?v=4"></script><script type="module" src="monthpick.js?v=3"></script><script type="module" src="memo.js?v=1"></script><script type="module" src="feed.js?v=6"></script><script type="module" src="tray.js?v=2"></script><script type="module" src="act.js?v=2"></script><script type="module" src="habit.js?v=1"></script><script type="module" src="diary.js?v=2"></script><script type="module" src="conflict.js?v=1"></script><script type="module" src="weather.js?v=1"></script><script type="module" src="theme.js?v=2"></script><script type="module" src="hist.js?v=1"></script><script type="module" src="search.js?v=1"></script>
 </body>
 </html>
