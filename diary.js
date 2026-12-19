@@ -34,8 +34,8 @@ card.className = 'card dy';
 card.innerHTML = '<div class="dy-h"><h2>日記</h2><div class="dy-n"><button type="button" id="dy-p" aria-label="前の日">‹</button><b id="dy-d"></b><button type="button" id="dy-x" aria-label="次の日">›</button><button type="button" class="dy-td" id="dy-t">今日</button></div></div>' +
   '<textarea id="dy-ta" placeholder="今日あったこと、うれしかったこと、考えたこと" aria-label="日記"></textarea>' +
   '<div class="dy-f"><span id="dy-s"></span><span id="dy-c"></span></div>';
-const before = $('#v-today .memo') || $('#t-seed');
-before.parentNode.insertBefore(card, before);
+const memo = $('#v-today .memo');
+if (memo) memo.after(card); else { const sd = $('#t-seed'); sd.parentNode.insertBefore(card, sd); }
 const ta = $('#dy-ta'), stat = $('#dy-s');
 
 let entries = new Map(), key = '', unsub = null, cur = '', timer = 0, follow = true;
