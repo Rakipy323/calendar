@@ -21,7 +21,7 @@ let fb=null,me=null,myName='',mode='loading',teamId='',team=null,pendingJoin='';
 const S={pev:new Map,ptd:new Map,sev:new Map,std:new Map};
 let P={},got={},unsubs={};
 const names={};
-let st={view:'today',cur:today(),cal:'month',ly:{me:true,team:true},scope:'me',filter:'open',late:false};
+let st={view:'today',cur:today(),cal:'month',ly:{me:true,team:true},scope:'me',filter:'open',late:false,vm:'all'};
 try{Object.assign(st,JSON.parse(localStorage.getItem('shinko-ui')||'{}'),{cur:today()})}catch{}
 let editing=null,lastDel=null,toastT=0,scrolled=0;
 
@@ -124,10 +124,13 @@ function showLogin(on){$('#login').classList.toggle('hide',!on)}
 const nm=id=>id===me?(names[id]||myName||'あなた'):(names[id]||'メンバー');
 const mcol=id=>{let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))>>>0;return MC[h%MC.length]};
 const av=id=>`<i class="av" style="--mc:${mcol(id)}" title="${esc(nm(id))}">${esc((nm(id)||'?').trim().charAt(0))}</i>`;
+// 表示モード：全部／学業だけ（作業・打合せ・締切）／プライベートだけ（外出・私用）
+const STUDY=['work','mtg','due'],VM={all:'全部',study:'学業',priv:'プライベート'};
+const inVm=e=>st.vm==='all'||!VM[st.vm]||(st.vm==='study')===STUDY.includes(e.cat||'work');
 function allEv(){
  const a=[];
- if(st.ly.me)for(const e of S.pev.values())a.push({...e,_k:'pev'});
- if(st.ly.team)for(const e of S.sev.values())a.push({...e,_k:'sev'});
+ if(st.ly.me)for(const e of S.pev.values())if(inVm(e))a.push({...e,_k:'pev'});
+ if(st.ly.team)for(const e of S.sev.values())if(inVm(e))a.push({...e,_k:'sev'});
  return a;
 }
 const occurs=(e,d)=>{if(e.ex&&e.ex.includes(d))return false;if(e.until&&d>e.until)return false;if(e.date===d)return true;if(!e.rep||d<e.date)return false;const n=diffD(e.date,d);if(e.rep==='d')return true;if(e.rep==='w')return n%7===0;if(e.rep==='2w')return n%14===0;if(e.rep==='m'){const a=pd(e.date),b=pd(d);return b.getDate()===Math.min(a.getDate(),new Date(b.getFullYear(),b.getMonth()+1,0).getDate())}return false};const evOn=(d,list=allEv())=>list.filter(e=>occurs(e,d)).sort((a,b)=>(a.start||'').localeCompare(b.start||''));
@@ -152,8 +155,9 @@ function render(){
  const sy=$('#sync');sy.className=mode==='cloud'?'ok':mode==='local'?'local':'';
  sy.querySelector('span').textContent=mode==='cloud'?(myName||'ログイン中'):mode==='local'?'お試しモード':mode==='out'?'未ログイン':'読み込み中…';
  $('#logout').classList.toggle('hide',mode!=='cloud');
+ const vb=$('#vm');if(vb){vb.querySelector('span').textContent=VM[st.vm]||VM.all;vb.classList.toggle('vm-on',st.vm!=='all'&&!!VM[st.vm])}
  if(v==='today')rToday();else if(v==='calendar')rCal();else if(v==='todo')rTodo();else rTeam();
- try{localStorage.setItem('shinko-ui',JSON.stringify({view:st.view,cal:st.cal,ly:st.ly,scope:st.scope,filter:st.filter,late:st.late}))}catch{}
+ try{localStorage.setItem('shinko-ui',JSON.stringify({view:st.view,cal:st.cal,ly:st.ly,scope:st.scope,filter:st.filter,late:st.late,vm:st.vm}))}catch{}
 }
 
 const H0=6,H1=24;
@@ -164,7 +168,7 @@ function evOnL(d,list=allEv()){if(!st.late)return evOn(d,list);const n=ymd(addD(
 function rToday(){
  const now=new Date(),td=lday(),dd=pd(td);
  $('#t-date').innerHTML=`<span class="big">${dd.getMonth()+1}月${dd.getDate()}日</span><span class="wd">${dd.getFullYear()}年・${WD[dd.getDay()]}曜日</span>`;
- const evs=evOnL(td,[...[...S.pev.values()].map(e=>({...e,_k:'pev'})),...[...S.sev.values()].map(e=>({...e,_k:'sev'}))]);
+ const evs=evOnL(td,[...[...S.pev.values()].map(e=>({...e,_k:'pev'})),...[...S.sev.values()].map(e=>({...e,_k:'sev'}))].filter(inVm));
  const mine=[...S.ptd.values()].filter(t=>!t.done&&t.due&&t.due<=td);
  const teamMine=[...S.std.values()].filter(t=>!t.done&&t.asg===me&&t.due&&t.due<=td);
  const rad=radar();const nx=rad[0];
@@ -351,6 +355,7 @@ document.addEventListener('click',e=>{
   case'slot':{const r=a.getBoundingClientRect(),h=Math.min(HE()-1,H0+Math.floor((e.clientY-r.top)/44)),nx=h>=24,hh=nx?h-24:h;openEv(null,{date:nx?ymd(addD(pd(a.dataset.d),1)):a.dataset.d,start:pad(hh)+':00',end:hh+1>23?'23:55':pad(hh+1)+':00'});break}
   case'prev':case'next':{const d=pd(st.cur),s=act==='prev'?-1:1;st.cur=ymd(st.cal==='month'?new Date(d.getFullYear(),d.getMonth()+s,Math.min(d.getDate(),new Date(d.getFullYear(),d.getMonth()+s+1,0).getDate())):addD(d,7*s));render();break}
   case'gotoday':st.cur=today();render();break;
+  case'vm':{const ks=Object.keys(VM);st.vm=ks[(ks.indexOf(st.vm)+1)%ks.length];render();toast('表示：'+(st.vm==='all'?'全部の予定':VM[st.vm]+'の予定だけ'));break}
   case'toggle':{const o=S[k]?.get(id);if(o)save(k,{...o,done:!o.done,doneAt:o.done?0:Date.now()});break}
   case'edtd':{const o=S[k]?.get(id);if(o)openTd(o,k);break}
   case'deltd':del(k,id);break;
@@ -396,4 +401,4 @@ function seed(){
  toast('サンプルを追加しました（あとで個別に削除できます）');
 }
 
-window.__cal={save,del:(k,id)=>del(k,id,true),toast:m=>toast(m),team:()=>teamId,me:()=>me,goto:d=>{st.cur=d;render()},cur:()=>st.cur,fb:()=>fb,mode:()=>mode,editing:()=>editing,data:()=>({pev:[...S.pev.values()],sev:[...S.sev.values()]}),nm:id=>nm(id),newEv:p=>openEv(null,p),get:(k,id)=>S[k]?.get(id),view:()=>st.view,late:()=>st.late,lday:()=>lday(),todos:()=>({ptd:[...S.ptd.values()],std:[...S.std.values()]}),toastU:(m,fn)=>{toast(m);const t=$('#toast'),b=document.createElement('button');b.textContent='元に戻す';b.onclick=()=>{fn();t.classList.add('hide')};t.appendChild(b)}};route();boot();
+window.__cal={save,del:(k,id)=>del(k,id,true),toast:m=>toast(m),team:()=>teamId,me:()=>me,goto:d=>{st.cur=d;render()},cur:()=>st.cur,fb:()=>fb,mode:()=>mode,editing:()=>editing,data:()=>({pev:[...S.pev.values()],sev:[...S.sev.values()]}),nm:id=>nm(id),newEv:p=>openEv(null,p),get:(k,id)=>S[k]?.get(id),view:()=>st.view,late:()=>st.late,lday:()=>lday(),todos:()=>({ptd:[...S.ptd.values()],std:[...S.std.values()]}),vm:()=>st.vm,toastU:(m,fn)=>{toast(m);const t=$('#toast'),b=document.createElement('button');b.textContent='元に戻す';b.onclick=()=>{fn();t.classList.add('hide')};t.appendChild(b)}};route();boot();
