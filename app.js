@@ -156,7 +156,7 @@ function render(){
  sy.querySelector('span').textContent=mode==='cloud'?(myName||'ログイン中'):mode==='local'?'お試しモード':mode==='out'?'未ログイン':'読み込み中…';
  $('#logout').classList.toggle('hide',mode!=='cloud');
  const vb=$('#vm');if(vb){vb.querySelector('span').textContent=VM[st.vm]||VM.all;vb.classList.toggle('vm-on',st.vm!=='all'&&!!VM[st.vm])}
- if(v==='today')rToday();else if(v==='calendar')rCal();else if(v==='todo')rTodo();else rTeam();
+ if(v==='today')rToday();else if(v==='calendar')rCal();else if(v==='todo')rTodo();else if(v==='team')rTeam();
  try{localStorage.setItem('shinko-ui',JSON.stringify({view:st.view,cal:st.cal,ly:st.ly,scope:st.scope,filter:st.filter,late:st.late,vm:st.vm}))}catch{}
 }
 
@@ -387,7 +387,7 @@ $('#m-join').addEventListener('submit',e=>{e.preventDefault();joinTeam($('#m-cod
 function route(){
  let h=location.hash.slice(1);
  if(h.startsWith('join=')){pendingJoin=h.slice(5);h='team';history.replaceState(null,'','#team')}
- st.view=['today','calendar','todo','team'].includes(h)?h:'today';render();
+ st.view=['today','calendar','todo','team','settings'].includes(h)?h:'today';render();
 }
 addEventListener('hashchange',route);
 setInterval(()=>{if(st.view==='today'&&$('#ov').classList.contains('hide'))render()},60000);
