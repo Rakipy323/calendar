@@ -21,7 +21,7 @@ let fb=null,me=null,myName='',mode='loading',teamId='',team=null,pendingJoin='';
 const S={pev:new Map,ptd:new Map,sev:new Map,std:new Map};
 let P={},got={},unsubs={};
 const names={};
-let st={view:'today',cur:today(),cal:'month',ly:{me:true,team:true},scope:'me',filter:'open'};
+let st={view:'today',cur:today(),cal:'month',ly:{me:true,team:true},scope:'me',filter:'open',late:false};
 try{Object.assign(st,JSON.parse(localStorage.getItem('shinko-ui')||'{}'),{cur:today()})}catch{}
 let editing=null,lastDel=null,toastT=0,scrolled=0;
 
@@ -131,11 +131,12 @@ function allEv(){
  return a;
 }
 const occurs=(e,d)=>{if(e.ex&&e.ex.includes(d))return false;if(e.until&&d>e.until)return false;if(e.date===d)return true;if(!e.rep||d<e.date)return false;const n=diffD(e.date,d);if(e.rep==='d')return true;if(e.rep==='w')return n%7===0;if(e.rep==='2w')return n%14===0;if(e.rep==='m'){const a=pd(e.date),b=pd(d);return b.getDate()===Math.min(a.getDate(),new Date(b.getFullYear(),b.getMonth()+1,0).getDate())}return false};const evOn=(d,list=allEv())=>list.filter(e=>occurs(e,d)).sort((a,b)=>(a.start||'').localeCompare(b.start||''));
-const span=e=>{let s=toMin(e.start)??0,en=toMin(e.end);if(en==null||en<=s)en=s+60;return{s,e:en}};
-const tlabel=e=>e.start?(e.start+(e.end?'–'+e.end:'')):'終日';
+const span=e=>{const o=e._off||0;let s=(toMin(e.start)??0)+o,en=toMin(e.end);if(en!=null){en+=o;if(en<=s&&st.late)en+=1440}if(en==null||en<=s)en=s+60;return{s,e:en}};
+const hm=m=>pad(Math.floor(m/60))+':'+pad(m%60);
+const tlabel=e=>{if(!e.start)return'終日';if(!st.late)return e.start+(e.end?'–'+e.end:'');const x=span(e);return hm(x.s)+(e.end?'–'+hm(x.e):'')};
 function lanes(items){items.sort((a,b)=>a.s-b.s||b.e-a.e);const ends=[];for(const it of items){let l=ends.findIndex(x=>x<=it.s);if(l<0){l=ends.length;ends.push(0)}ends[l]=it.e;it.lane=l}return Math.max(1,ends.length)}
 const cc=e=>(CATS[e.cat]||CATS.work)[1];
-const chip=e=>`<button class="chip" style="--cc:${cc(e)}" data-act="ev" data-k="${e._k}" data-id="${esc(e.id)}">${e._k==='sev'?av(e.owner):''}${e.start?`<time>${esc(e.start)}</time>`:''}${e.rep?'<i class="rp">↻</i>':''}<span>${esc(e.title)}</span></button>`;
+const chip=e=>`<button class="chip" style="--cc:${cc(e)}" data-act="ev" data-k="${e._k}" data-id="${esc(e.id)}"${e._od?` data-od="${e._od}"`:''}>${e._k==='sev'?av(e.owner):''}${e.start?`<time>${esc(e._off?hm(toMin(e.start)+e._off):e.start)}</time>`:''}${e.rep?'<i class="rp">↻</i>':''}<span>${esc(e.title)}</span></button>`;
 function dueText(d){if(!d)return'';const n=diffD(today(),d);return n<0?`<span class="late">${-n}日超過</span>`:n===0?'<span class="late">今日まで</span>':n===1?'明日まで':md(d)+'まで'}
 function tdRow(o,k){
  const meta=[dueText(o.due),o.tag?`<span class="tag" style="--cc:var(--c-mtg)">${esc(o.tag)}</span>`:'',k==='std'&&o.asg?`${av(o.asg)}${esc(nm(o.asg))}`:''].filter(Boolean).join('');
@@ -152,28 +153,32 @@ function render(){
  sy.querySelector('span').textContent=mode==='cloud'?(myName||'ログイン中'):mode==='local'?'お試しモード':mode==='out'?'未ログイン':'読み込み中…';
  $('#logout').classList.toggle('hide',mode!=='cloud');
  if(v==='today')rToday();else if(v==='calendar')rCal();else if(v==='todo')rTodo();else rTeam();
- try{localStorage.setItem('shinko-ui',JSON.stringify({view:st.view,cal:st.cal,ly:st.ly,scope:st.scope,filter:st.filter}))}catch{}
+ try{localStorage.setItem('shinko-ui',JSON.stringify({view:st.view,cal:st.cal,ly:st.ly,scope:st.scope,filter:st.filter,late:st.late}))}catch{}
 }
 
 const H0=6,H1=24;
+// 深夜帯：オンのとき、0:00〜3:59の予定を前の日の24:00〜27:59として続けて表示する
+const HE=()=>st.late?28:24;
+const lday=()=>{const n=new Date();return st.late&&n.getHours()<4?ymd(addD(n,-1)):today()};
+function evOnL(d,list=allEv()){if(!st.late)return evOn(d,list);const n=ymd(addD(pd(d),1)),key=e=>e.start?toMin(e.start)+(e._off||0):-1;return[...evOn(d,list).filter(e=>!e.start||toMin(e.start)>=240),...evOn(n,list).filter(e=>e.start&&toMin(e.start)<240).map(e=>({...e,_od:n,_off:1440}))].sort((a,b)=>key(a)-key(b))}
 function rToday(){
- const now=new Date(),td=today();
- $('#t-date').innerHTML=`<span class="big">${now.getMonth()+1}月${now.getDate()}日</span><span class="wd">${now.getFullYear()}年・${WD[now.getDay()]}曜日</span>`;
- const evs=evOn(td,[...[...S.pev.values()].map(e=>({...e,_k:'pev'})),...[...S.sev.values()].map(e=>({...e,_k:'sev'}))]);
+ const now=new Date(),td=lday(),dd=pd(td);
+ $('#t-date').innerHTML=`<span class="big">${dd.getMonth()+1}月${dd.getDate()}日</span><span class="wd">${dd.getFullYear()}年・${WD[dd.getDay()]}曜日</span>`;
+ const evs=evOnL(td,[...[...S.pev.values()].map(e=>({...e,_k:'pev'})),...[...S.sev.values()].map(e=>({...e,_k:'sev'}))]);
  const mine=[...S.ptd.values()].filter(t=>!t.done&&t.due&&t.due<=td);
  const teamMine=[...S.std.values()].filter(t=>!t.done&&t.asg===me&&t.due&&t.due<=td);
  const rad=radar();const nx=rad[0];
  $('#t-stats').innerHTML=[['今日の予定',evs.length+'件'],['今日やること',(mine.length+teamMine.length)+'件'],['次の締切',nx?(nx.left===0?'今日':'あと'+nx.left+'日'):'なし',nx&&nx.left<=2]].map(([a,b,h])=>`<div class="stat${h?' hot':''}"><small>${a}</small><b>${b}</b></div>`).join('');
- const R=(H1-H0)*60;let tk='';
- for(let h=H0;h<=H1;h++){tk+=`<span style="left:${(h-H0)/(H1-H0)*100}%">${h}</span>`;if(h<H1)tk+=`<span class="q" style="left:${(h-H0+.5)/(H1-H0)*100}%"></span>`}
+ const R=(HE()-H0)*60;let tk='';
+ for(let h=H0;h<=HE();h++){tk+=`<span style="left:${(h-H0)/(HE()-H0)*100}%">${h}</span>`;if(h<HE())tk+=`<span class="q" style="left:${(h-H0+.5)/(HE()-H0)*100}%"></span>`}
  $('#t-ticks').innerHTML=tk;
  const timed=evs.filter(e=>e.start).map(e=>({ev:e,...span(e)}));
  const n=lanes(timed);
  let lh='';
- for(const it of timed){const s=Math.max(it.s,H0*60),en=Math.min(it.e,H1*60);if(en<=H0*60||s>=H1*60)continue;
-  lh+=`<button class="blk" data-act="ev" data-k="${it.ev._k}" data-id="${esc(it.ev.id)}" style="--cc:${cc(it.ev)};left:${(s-H0*60)/R*100}%;width:calc(${(en-s)/R*100}% - 3px);top:${it.lane*52}px"><small>${esc(tlabel(it.ev))}</small><span>${it.ev._k==='sev'?av(it.ev.owner)+' ':''}${esc(it.ev.title)}</span></button>`}
- const cm=now.getHours()*60+now.getMinutes();
- if(cm>=H0*60&&cm<=H1*60)lh+=`<i class="now" data-t="${pad(now.getHours())}:${pad(now.getMinutes())}" style="left:${(cm-H0*60)/R*100}%"></i>`;
+ for(const it of timed){const s=Math.max(it.s,H0*60),en=Math.min(it.e,HE()*60);if(en<=H0*60||s>=HE()*60)continue;
+  lh+=`<button class="blk" data-act="ev" data-k="${it.ev._k}" data-id="${esc(it.ev.id)}"${it.ev._od?` data-od="${it.ev._od}"`:''} style="--cc:${cc(it.ev)};left:${(s-H0*60)/R*100}%;width:calc(${(en-s)/R*100}% - 3px);top:${it.lane*52}px"><small>${esc(tlabel(it.ev))}</small><span>${it.ev._k==='sev'?av(it.ev.owner)+' ':''}${esc(it.ev.title)}</span></button>`}
+ const cm=now.getHours()*60+now.getMinutes()+(td!==today()?1440:0);
+ if(cm>=H0*60&&cm<=HE()*60)lh+=`<i class="now" data-t="${pad(now.getHours())}:${pad(now.getMinutes())}" style="left:${(cm-H0*60)/R*100}%"></i>`;
  if(!timed.length)lh+=`<div class="empty" style="position:absolute;left:12px;top:6px">時間の決まった予定はありません</div>`;
  const L=$('#t-lanes');L.style.height=(n*52+6)+'px';L.innerHTML=lh;
  if(!scrolled&&(mode==='cloud'||mode==='local')){const sc=L.closest('.scroll');if(sc&&sc.scrollWidth>sc.clientWidth){scrolled=1;const tgt=timed.length?Math.min(...timed.map(x=>x.s)):cm;sc.scrollLeft=Math.max(0,(Math.max(H0*60,Math.min(tgt,cm)-60)-H0*60)/R*sc.scrollWidth)}}
@@ -194,6 +199,7 @@ function radar(){
 }
 
 function rCal(){
+ $('#opt-late').checked=st.late;
  $('#ly-me').checked=st.ly.me;$('#ly-team').checked=st.ly.team;
  $$('#c-mode button').forEach(b=>b.classList.toggle('on',b.dataset.m===st.cal));
  const c=pd(st.cur),td=today(),evs=allEv();
@@ -201,24 +207,24 @@ function rCal(){
   $('#c-title').textContent=`${c.getFullYear()}年${c.getMonth()+1}月`;
   const f=new Date(c.getFullYear(),c.getMonth(),1),s=addD(f,-f.getDay());
   let h=WD.map(w=>`<div class="wh">${w}</div>`).join('');
-  for(let i=0;i<42;i++){const d=addD(s,i),k=ymd(d),list=evOn(k,evs);
+  for(let i=0;i<42;i++){const d=addD(s,i),k=ymd(d),list=evOnL(k,evs);
    h+=`<div class="day${d.getMonth()!==c.getMonth()?' out':''}${k===td?' is-today':''}${d.getDay()===6&&!hol(k)?' sat':''}${d.getDay()===0||hol(k)?' sun':''}${k===st.cur?' sel':''}" data-act="day" data-d="${k}" role="button" tabindex="0"><span class="dn">${d.getDate()}</span>${list.slice(0,3).map(chip).join('')}${list.length>3?`<span class="more">他${list.length-3}件</span>`:''}</div>`}
   $('#c-body').innerHTML=`<div class="month">${h}</div>`;
  }else{
   const s=addD(c,-c.getDay()),days=[...Array(7)].map((_,i)=>addD(s,i)),e2=days[6];
   $('#c-title').textContent=`${s.getMonth()+1}/${s.getDate()} – ${e2.getMonth()+1}/${e2.getDate()}`;
-  const HH=44,now=new Date(),cm=now.getHours()*60+now.getMinutes();
+  const HH=44,now=new Date(),ltd=lday(),cm=now.getHours()*60+now.getMinutes()+(ltd!==today()?1440:0);
   let hd='<div></div>',al='<div>終日</div>',cols='';
-  for(const d of days){const k=ymd(d),list=evOn(k,evs);
+  for(const d of days){const k=ymd(d),list=evOnL(k,evs);
    hd+=`<div class="${k===td?'is-today':''}${d.getDay()===6&&!hol(k)?' sat':''}${d.getDay()===0||hol(k)?' sun':''}">${WD[d.getDay()]}<b>${d.getDate()}</b></div>`;
    al+=`<div data-d="${k}">${list.filter(e=>!e.start).map(chip).join('')}</div>`;
    const it=list.filter(e=>e.start).map(e=>({ev:e,...span(e)}));const n=lanes(it);
-   cols+=`<div class="col${k===td?' is-today':''}" data-act="slot" data-d="${k}" style="height:${(H1-H0)*HH}px">`+it.map(x=>{const a=Math.max(x.s,H0*60),b=Math.min(x.e,H1*60);if(b<=H0*60||a>=H1*60)return'';return `<button class="blk" data-act="ev" data-k="${x.ev._k}" data-id="${esc(x.ev.id)}" style="--cc:${cc(x.ev)};top:${(a-H0*60)/60*HH}px;height:${Math.max(22,(b-a)/60*HH-2)}px;left:calc(${x.lane/n*100}% + 2px);right:auto;width:calc(${100/n}% - 4px)"><small>${esc(x.ev.start)}</small><span>${x.ev._k==='sev'?av(x.ev.owner)+' ':''}${esc(x.ev.title)}</span></button>`}).join('')+(k===td&&cm>=H0*60&&cm<=H1*60?`<i class="now" style="top:${(cm-H0*60)/60*HH}px"></i>`:'')+'</div>'}
-  let hrs='<div class="hrs">';for(let h=H0;h<H1;h++)hrs+=`<div>${h===H0?'':h+':00'}</div>`;hrs+='</div>';
+   cols+=`<div class="col${k===td?' is-today':''}" data-act="slot" data-d="${k}" style="height:${(HE()-H0)*HH}px">`+it.map(x=>{const a=Math.max(x.s,H0*60),b=Math.min(x.e,HE()*60);if(b<=H0*60||a>=HE()*60)return'';return `<button class="blk" data-act="ev" data-k="${x.ev._k}" data-id="${esc(x.ev.id)}"${x.ev._od?` data-od="${x.ev._od}"`:''} style="--cc:${cc(x.ev)};top:${(a-H0*60)/60*HH}px;height:${Math.max(22,(b-a)/60*HH-2)}px;left:calc(${x.lane/n*100}% + 2px);right:auto;width:calc(${100/n}% - 4px)"><small>${esc(tlabel(x.ev).split('–')[0])}</small><span>${x.ev._k==='sev'?av(x.ev.owner)+' ':''}${esc(x.ev.title)}</span></button>`}).join('')+(k===ltd&&cm>=H0*60&&cm<=HE()*60?`<i class="now" style="top:${(cm-H0*60)/60*HH}px"></i>`:'')+'</div>'}
+  let hrs='<div class="hrs">';for(let h=H0;h<HE();h++)hrs+=`<div>${h===H0?'':h+':00'}</div>`;hrs+='</div>';
   $('#c-body').innerHTML=`<div class="scroll"><div class="week"><div class="wk-h">${hd}</div><div class="wk-a">${al}</div><div class="wk-g">${hrs}${cols}</div></div></div>`;
  }
- const sel=st.cur,list=evOn(sel,evs),d=pd(sel);
- $('#c-day').innerHTML=`<h2>${d.getMonth()+1}月${d.getDate()}日（${WD[d.getDay()]}） <button class="btn" data-act="newev">＋ この日に追加</button></h2>`+(list.length?`<ul class="evl">${list.map(e=>`<li><button class="evr" style="--cc:${cc(e)}" data-act="ev" data-k="${e._k}" data-id="${esc(e.id)}"><time>${esc(tlabel(e))}</time><span><b>${esc(e.title)}</b>${e.memo?`<small>${esc(e.memo.slice(0,60))}</small>`:''}</span><span style="display:flex;gap:6px;align-items:center">${e._k==='sev'?av(e.owner):''}<span class="tag">${(CATS[e.cat]||CATS.work)[0]}</span></span></button></li>`).join('')}</ul>`:'<div class="empty">予定はありません</div>');
+ const sel=st.cur,list=evOnL(sel,evs),d=pd(sel);
+ $('#c-day').innerHTML=`<h2>${d.getMonth()+1}月${d.getDate()}日（${WD[d.getDay()]}） <button class="btn" data-act="newev">＋ この日に追加</button></h2>`+(list.length?`<ul class="evl">${list.map(e=>`<li><button class="evr" style="--cc:${cc(e)}" data-act="ev" data-k="${e._k}" data-id="${esc(e.id)}"${e._od?` data-od="${e._od}"`:''}><time>${esc(tlabel(e))}</time><span><b>${esc(e.title)}</b>${e.memo?`<small>${esc(e.memo.slice(0,60))}</small>`:''}</span><span style="display:flex;gap:6px;align-items:center">${e._k==='sev'?av(e.owner):''}<span class="tag">${(CATS[e.cat]||CATS.work)[0]}</span></span></button></li>`).join('')}</ul>`:'<div class="empty">予定はありません</div>');
 }
 
 function rTodo(){
@@ -340,9 +346,9 @@ document.addEventListener('click',e=>{
  switch(act){
   case'newev':openEv(null,{date:st.view==='calendar'?st.cur:today()});break;
   case'newteamev':openEv(null,{date:today(),team:true});break;
-  case'ev':{const o=S[k]?.get(id);if(o)openEv({...o,_k:k},{od:a.closest('[data-d]')?.dataset.d||(st.view==='calendar'?st.cur:today())});break}
+  case'ev':{const o=S[k]?.get(id);if(o)openEv({...o,_k:k},{od:a.dataset.od||a.closest('[data-d]')?.dataset.d||(st.view==='calendar'?st.cur:today())});break}
   case'day':st.cur=a.dataset.d;render();break;
-  case'slot':{const r=a.getBoundingClientRect(),h=Math.min(H1-1,H0+Math.floor((e.clientY-r.top)/44));openEv(null,{date:a.dataset.d,start:pad(h)+':00',end:h+1>23?'23:55':pad(h+1)+':00'});break}
+  case'slot':{const r=a.getBoundingClientRect(),h=Math.min(HE()-1,H0+Math.floor((e.clientY-r.top)/44)),nx=h>=24,hh=nx?h-24:h;openEv(null,{date:nx?ymd(addD(pd(a.dataset.d),1)):a.dataset.d,start:pad(hh)+':00',end:hh+1>23?'23:55':pad(hh+1)+':00'});break}
   case'prev':case'next':{const d=pd(st.cur),s=act==='prev'?-1:1;st.cur=ymd(st.cal==='month'?new Date(d.getFullYear(),d.getMonth()+s,Math.min(d.getDate(),new Date(d.getFullYear(),d.getMonth()+s+1,0).getDate())):addD(d,7*s));render();break}
   case'gotoday':st.cur=today();render();break;
   case'toggle':{const o=S[k]?.get(id);if(o)save(k,{...o,done:!o.done,doneAt:o.done?0:Date.now()});break}
@@ -367,6 +373,7 @@ $('#d-scope').addEventListener('click',e=>{const b=e.target.closest('button');if
 $('#d-filter').addEventListener('click',e=>{const b=e.target.closest('button');if(b){st.filter=b.dataset.f;render()}});
 $('#ly-me').addEventListener('change',e=>{st.ly.me=e.target.checked;render()});
 $('#ly-team').addEventListener('change',e=>{st.ly.team=e.target.checked;render()});
+$('#opt-late').addEventListener('change',e=>{st.late=e.target.checked;render()});
 $('#t-add').addEventListener('submit',e=>{e.preventDefault();const i=$('#t-add-in'),v=i.value.trim();if(!v)return;save('ptd',{id:newId(),title:v,due:today(),pri:0,done:false,owner:me,created:Date.now()});i.value=''});
 $('#d-add').addEventListener('submit',e=>{e.preventDefault();const i=$('#d-in'),v=i.value.trim();if(!v)return;const k=st.scope==='team'?'std':'ptd';save(k,{id:newId(),title:v,due:$('#d-due').value,pri:+$('#d-pri').value,done:false,owner:me,asg:'',created:Date.now()});i.value='';if(st.filter==='done')st.filter='open'});
 $('#m-add').addEventListener('submit',e=>{e.preventDefault();const i=$('#m-in'),v=i.value.trim();if(!v)return;save('std',{id:newId(),title:v,due:'',pri:0,done:false,owner:me,asg:'',created:Date.now()});i.value=''});
@@ -389,4 +396,4 @@ function seed(){
  toast('サンプルを追加しました（あとで個別に削除できます）');
 }
 
-window.__cal={save,del:(k,id)=>del(k,id,true),toast:m=>toast(m),team:()=>teamId,me:()=>me,goto:d=>{st.cur=d;render()},cur:()=>st.cur,fb:()=>fb,mode:()=>mode,editing:()=>editing,data:()=>({pev:[...S.pev.values()],sev:[...S.sev.values()]}),nm:id=>nm(id),newEv:p=>openEv(null,p)};route();boot();
+window.__cal={save,del:(k,id)=>del(k,id,true),toast:m=>toast(m),team:()=>teamId,me:()=>me,goto:d=>{st.cur=d;render()},cur:()=>st.cur,fb:()=>fb,mode:()=>mode,editing:()=>editing,data:()=>({pev:[...S.pev.values()],sev:[...S.sev.values()]}),nm:id=>nm(id),newEv:p=>openEv(null,p),get:(k,id)=>S[k]?.get(id),view:()=>st.view,late:()=>st.late,lday:()=>lday(),todos:()=>({ptd:[...S.ptd.values()],std:[...S.std.values()]}),toastU:(m,fn)=>{toast(m);const t=$('#toast'),b=document.createElement('button');b.textContent='元に戻す';b.onclick=()=>{fn();t.classList.add('hide')};t.appendChild(b)}};route();boot();
