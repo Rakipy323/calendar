@@ -231,8 +231,10 @@ function end(e, cancel) {
   if (!t) return;
   const day = t.dataset.d;
   if (t.classList.contains('col')) {
-    const r = t.getBoundingClientRect(), h = Math.min(23, H0 + Math.max(0, Math.floor((e.clientY - r.top) / HH)));
-    place(d.o, { date: day, start: pad(h) + ':00', end: h + 1 > 23 ? '23:55' : pad(h + 1) + ':00' });
+    const r = t.getBoundingClientRect(), h = Math.min((C.late() ? 28 : 24) - 1, H0 + Math.max(0, Math.floor((e.clientY - r.top) / HH)));
+    const nx = h >= 24, hh = nx ? h - 24 : h, dt = new Date(day + 'T00:00:00');
+    if (nx) dt.setDate(dt.getDate() + 1);
+    place(d.o, { date: nx ? dt.getFullYear() + '-' + pad(dt.getMonth() + 1) + '-' + pad(dt.getDate()) : day, start: pad(hh) + ':00', end: hh + 1 > 23 ? '23:55' : pad(hh + 1) + ':00' });
   } else if (t.parentNode.classList.contains('wk-a')) {
     place(d.o, { date: day, all: true });
   } else {
