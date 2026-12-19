@@ -51,12 +51,14 @@ function sub(k){
 function ready(){if(mode==='loading'&&got.pev&&got.ptd)mode='cloud'}
 function save(k,o){
  if(k[0]==='s'&&!teamId){toast('先にチームを作成するか、参加してください');return}
- o.updated=Date.now();S[k].set(o.id,{...o});render();
+ const before=S[k].get(o.id);o.updated=Date.now();S[k].set(o.id,{...o});render();
+ try{window.__calLog&&window.__calLog(before?'edit':'add',k,before,o)}catch{}
  if(cloud()){const F=fb.Fs;F.setDoc(F.doc(fb.fs,P[k],o.id),o).catch(e=>{console.warn(e);toast('保存できませんでした')})}
  else persistLocal();
 }
 function del(k,id,silent){
  const o=S[k].get(id);if(!o)return;S[k].delete(id);render();
+ try{window.__calLog&&window.__calLog('del',k,o,null)}catch{}
  if(cloud()){const F=fb.Fs;F.deleteDoc(F.doc(fb.fs,P[k],id)).catch(()=>toast('削除できませんでした'))}else persistLocal();
  if(!silent){lastDel={k,o};toast('削除しました',true)}
 }
@@ -167,7 +169,7 @@ const lday=()=>{const n=new Date();return st.late&&n.getHours()<4?ymd(addD(n,-1)
 function evOnL(d,list=allEv()){if(!st.late)return evOn(d,list);const n=ymd(addD(pd(d),1)),key=e=>e.start?toMin(e.start)+(e._off||0):-1;return[...evOn(d,list).filter(e=>!e.start||toMin(e.start)>=240),...evOn(n,list).filter(e=>e.start&&toMin(e.start)<240).map(e=>({...e,_od:n,_off:1440}))].sort((a,b)=>key(a)-key(b))}
 function rToday(){
  const now=new Date(),td=lday(),dd=pd(td);
- $('#t-date').innerHTML=`<span class="big">${dd.getMonth()+1}月${dd.getDate()}日</span><span class="wd">${dd.getFullYear()}年・${WD[dd.getDay()]}曜日</span>`;
+ $('#t-date').innerHTML=`<span class="big">${dd.getMonth()+1}月${dd.getDate()}日</span><span class="wd">${dd.getFullYear()}年・${WD[dd.getDay()]}曜日${hol(td)?'・'+hol(td):''}</span>`;
  const evs=evOnL(td,[...[...S.pev.values()].map(e=>({...e,_k:'pev'})),...[...S.sev.values()].map(e=>({...e,_k:'sev'}))].filter(inVm));
  const mine=[...S.ptd.values()].filter(t=>!t.done&&t.due&&t.due<=td);
  const teamMine=[...S.std.values()].filter(t=>!t.done&&t.asg===me&&t.due&&t.due<=td);
@@ -212,7 +214,7 @@ function rCal(){
   const f=new Date(c.getFullYear(),c.getMonth(),1),s=addD(f,-f.getDay());
   let h=WD.map(w=>`<div class="wh">${w}</div>`).join('');
   for(let i=0;i<42;i++){const d=addD(s,i),k=ymd(d),list=evOnL(k,evs);
-   h+=`<div class="day${d.getMonth()!==c.getMonth()?' out':''}${k===td?' is-today':''}${d.getDay()===6&&!hol(k)?' sat':''}${d.getDay()===0||hol(k)?' sun':''}${k===st.cur?' sel':''}" data-act="day" data-d="${k}" role="button" tabindex="0"><span class="dn">${d.getDate()}</span>${list.slice(0,3).map(chip).join('')}${list.length>3?`<span class="more">他${list.length-3}件</span>`:''}</div>`}
+   h+=`<div class="day${d.getMonth()!==c.getMonth()?' out':''}${k===td?' is-today':''}${d.getDay()===6&&!hol(k)?' sat':''}${d.getDay()===0||hol(k)?' sun':''}${k===st.cur?' sel':''}" data-act="day" data-d="${k}" role="button" tabindex="0"><span class="dn">${d.getDate()}</span>${hol(k)?`<span class="hn">${hol(k)}</span>`:''}${list.slice(0,3).map(chip).join('')}${list.length>3?`<span class="more">他${list.length-3}件</span>`:''}</div>`}
   $('#c-body').innerHTML=`<div class="month">${h}</div>`;
  }else{
   const s=addD(c,-c.getDay()),days=[...Array(7)].map((_,i)=>addD(s,i)),e2=days[6];
@@ -220,7 +222,7 @@ function rCal(){
   const HH=44,now=new Date(),ltd=lday(),cm=now.getHours()*60+now.getMinutes()+(ltd!==today()?1440:0);
   let hd='<div></div>',al='<div>終日</div>',cols='';
   for(const d of days){const k=ymd(d),list=evOnL(k,evs);
-   hd+=`<div class="${k===td?'is-today':''}${d.getDay()===6&&!hol(k)?' sat':''}${d.getDay()===0||hol(k)?' sun':''}">${WD[d.getDay()]}<b>${d.getDate()}</b></div>`;
+   hd+=`<div class="${k===td?'is-today':''}${d.getDay()===6&&!hol(k)?' sat':''}${d.getDay()===0||hol(k)?' sun':''}">${WD[d.getDay()]}<b>${d.getDate()}</b>${hol(k)?`<i class="hn">${hol(k)}</i>`:''}</div>`;
    al+=`<div data-d="${k}">${list.filter(e=>!e.start).map(chip).join('')}</div>`;
    const it=list.filter(e=>e.start).map(e=>({ev:e,...span(e)}));const n=lanes(it);
    cols+=`<div class="col${k===td?' is-today':''}" data-act="slot" data-d="${k}" style="height:${(HE()-H0)*HH}px">`+it.map(x=>{const a=Math.max(x.s,H0*60),b=Math.min(x.e,HE()*60);if(b<=H0*60||a>=HE()*60)return'';return `<button class="blk" data-act="ev" data-k="${x.ev._k}" data-id="${esc(x.ev.id)}"${x.ev._od?` data-od="${x.ev._od}"`:''} style="--cc:${cc(x.ev)};top:${(a-H0*60)/60*HH}px;height:${Math.max(22,(b-a)/60*HH-2)}px;left:calc(${x.lane/n*100}% + 2px);right:auto;width:calc(${100/n}% - 4px)"><small>${esc(tlabel(x.ev).split('–')[0])}</small><span>${x.ev._k==='sev'?av(x.ev.owner)+' ':''}${esc(x.ev.title)}</span></button>`}).join('')+(k===ltd&&cm>=H0*60&&cm<=HE()*60?`<i class="now" style="top:${(cm-H0*60)/60*HH}px"></i>`:'')+'</div>'}
@@ -228,7 +230,7 @@ function rCal(){
   $('#c-body').innerHTML=`<div class="scroll"><div class="week"><div class="wk-h">${hd}</div><div class="wk-a">${al}</div><div class="wk-g">${hrs}${cols}</div></div></div>`;
  }
  const sel=st.cur,list=evOnL(sel,evs),d=pd(sel);
- $('#c-day').innerHTML=`<h2>${d.getMonth()+1}月${d.getDate()}日（${WD[d.getDay()]}） <button class="btn" data-act="newev">＋ この日に追加</button></h2>`+(list.length?`<ul class="evl">${list.map(e=>`<li><button class="evr" style="--cc:${cc(e)}" data-act="ev" data-k="${e._k}" data-id="${esc(e.id)}"${e._od?` data-od="${e._od}"`:''}><time>${esc(tlabel(e))}</time><span><b>${esc(e.title)}</b>${e.memo?`<small>${esc(e.memo.slice(0,60))}</small>`:''}</span><span style="display:flex;gap:6px;align-items:center">${e._k==='sev'?av(e.owner):''}<span class="tag">${(CATS[e.cat]||CATS.work)[0]}</span></span></button></li>`).join('')}</ul>`:'<div class="empty">予定はありません</div>');
+ $('#c-day').innerHTML=`<h2>${d.getMonth()+1}月${d.getDate()}日（${WD[d.getDay()]}）${hol(sel)?`<span class="hn2">${hol(sel)}</span>`:''} <button class="btn" data-act="newev">＋ この日に追加</button></h2>`+(list.length?`<ul class="evl">${list.map(e=>`<li><button class="evr" style="--cc:${cc(e)}" data-act="ev" data-k="${e._k}" data-id="${esc(e.id)}"${e._od?` data-od="${e._od}"`:''}><time>${esc(tlabel(e))}</time><span><b>${esc(e.title)}</b>${e.memo?`<small>${esc(e.memo.slice(0,60))}</small>`:''}</span><span style="display:flex;gap:6px;align-items:center">${e._k==='sev'?av(e.owner):''}<span class="tag">${(CATS[e.cat]||CATS.work)[0]}</span></span></button></li>`).join('')}</ul>`:'<div class="empty">予定はありません</div>');
 }
 
 function rTodo(){
@@ -401,4 +403,4 @@ function seed(){
  toast('サンプルを追加しました（あとで個別に削除できます）');
 }
 
-window.__cal={save,del:(k,id)=>del(k,id,true),toast:m=>toast(m),team:()=>teamId,me:()=>me,goto:d=>{st.cur=d;render()},cur:()=>st.cur,fb:()=>fb,mode:()=>mode,editing:()=>editing,data:()=>({pev:[...S.pev.values()],sev:[...S.sev.values()]}),nm:id=>nm(id),newEv:p=>openEv(null,p),get:(k,id)=>S[k]?.get(id),view:()=>st.view,late:()=>st.late,lday:()=>lday(),todos:()=>({ptd:[...S.ptd.values()],std:[...S.std.values()]}),vm:()=>st.vm,on:d=>evOn(d,[...[...S.pev.values()].map(e=>({...e,_k:'pev'})),...[...S.sev.values()].filter(e=>e.owner===me).map(e=>({...e,_k:'sev'}))]),toastU:(m,fn)=>{toast(m);const t=$('#toast'),b=document.createElement('button');b.textContent='元に戻す';b.onclick=()=>{fn();t.classList.add('hide')};t.appendChild(b)}};route();boot();
+window.__cal={save,del:(k,id)=>del(k,id,true),toast:m=>toast(m),team:()=>teamId,me:()=>me,goto:d=>{st.cur=d;render()},cur:()=>st.cur,fb:()=>fb,mode:()=>mode,editing:()=>editing,data:()=>({pev:[...S.pev.values()],sev:[...S.sev.values()]}),nm:id=>nm(id),newEv:p=>openEv(null,p),get:(k,id)=>S[k]?.get(id),view:()=>st.view,late:()=>st.late,lday:()=>lday(),todos:()=>({ptd:[...S.ptd.values()],std:[...S.std.values()]}),vm:()=>st.vm,myName:()=>myName,hol:x=>hol(x),on:d=>evOn(d,[...[...S.pev.values()].map(e=>({...e,_k:'pev'})),...[...S.sev.values()].filter(e=>e.owner===me).map(e=>({...e,_k:'sev'}))]),toastU:(m,fn)=>{toast(m);const t=$('#toast'),b=document.createElement('button');b.textContent='元に戻す';b.onclick=()=>{fn();t.classList.add('hide')};t.appendChild(b)}};route();boot();
